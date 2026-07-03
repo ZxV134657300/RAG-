@@ -1,4 +1,4 @@
-# RAG Project Dependencies
+# RAG Project Dependencies (企业版)
 
 # LangChain 核心
 langchain

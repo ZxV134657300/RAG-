@@ -1,34 +1,61 @@
-# RAG (Retrieval-Augmented Generation) 智能问答系统
+# RAG 企业知识库系统
 
-基于 BGE 嵌入模型和 DeepSeek LLM 的 RAG 系统实现。
+基于 Streamlit + BGE 嵌入 + DeepSeek LLM + ChromaDB 的企业级 RAG 问答系统。
 
 ## 功能特性
 
-- 本地嵌入模型,无需联网即可进行文档检索
-- 支持 DeepSeek API 进行智能问答生成
-- Streamlit Web界面,友好的用户体验
-- 支持多种文档格式 (TXT, PDF, DOCX, MD)
-- 智能文本分块和向量检索
+### 核心功能
+- 🔍 智能文档检索和问答
+- 📄 支持多种文档格式（TXT、PDF、DOCX、MD）
+- 💬 多种应答风格（专业严谨、亲切友好、简洁高效、教师讲解）
+- 🎯 拒答阈值机制，减少幻觉回答
+- 📊 参考来源展示
+
+### 企业级功能
+- 🔐 用户认证系统（管理员/普通员工角色）
+- 🏢 部门隔离（行政、人事、技术、财务）
+- 📝 完整审计日志（JSON持久化）
+- 📤 批量文档上传（单文件20MB限制）
+- 👥 用户管理（管理员可添加/删除用户）
 
 ## 项目结构
 
 ```
-test/
-├── app.py              # Streamlit Web应用
-├── rag_system.py       # RAG核心系统
-├── document_loader.py  # 文档加载器
-├── vector_store.py     # 向量存储管理
-├── llm_client.py       # DeepSeek API客户端
-├── requirements.txt    # 依赖包
-├── .env.example        # 环境变量示例
-├── docs/               # 示例文档目录
-└── README.md           # 项目说明
+rag_demo/
+├── app.py                  # Streamlit Web 应用主界面
+├── auth.py                 # 用户认证模块（新增）
+├── audit.py                # 审计日志模块（新增）
+├── department.py           # 部门管理模块（新增）
+├── ingest.py               # 文档入库脚本（支持部门隔离）
+├── vector_store.py         # 向量存储管理（支持部门隔离）
+├── document_loader.py      # 文档加载器
+├── embeddings.py           # DashScope 嵌入模型封装
+├── llm_client.py           # DeepSeek LLM 客户端
+├── rag_system.py           # RAG 核心系统
+├── requirements.txt        # 依赖包
+├── .env.example            # 环境变量示例
+├── .gitignore              # Git 忽略配置
+├── start.bat               # Windows 启动脚本
+├── config/                 # 配置目录
+│   └── users.json          # 用户数据（自动生成）
+├── docs/                   # 文档目录（按部门隔离）
+│   ├── 行政/
+│   ├── 人事/
+│   ├── 技术/
+│   └── 财务/
+├── chroma_db/              # 向量数据库（按部门隔离）
+│   ├── 行政/
+│   ├── 人事/
+│   ├── 技术/
+│   └── 财务/
+└── logs/                   # 日志目录
+    └── audit.json          # 审计日志
 ```
 
 ## 环境要求
 
 - Python 3.8+
-- Conda环境: class
+- Conda 环境: class
 
 ## 快速开始
 
@@ -39,88 +66,155 @@ conda activate class
 pip install -r requirements.txt
 ```
 
-### 2. 配置DeepSeek API (可选)
+### 2. 配置环境变量
 
-如果需要AI生成功能,需要配置DeepSeek API密钥:
-
-**方式一: 通过Web界面**
-- 启动应用后在侧边栏输入API密钥
-
-**方式二: 通过环境变量**
 ```bash
 # 复制示例文件
 cp .env.example .env
 
-# 编辑.env文件,填入你的API密钥
-# 从 https://platform.deepseek.com 获取API密钥
+# 编辑 .env 文件，填入 API 密钥
+# DEEPSEEK_API_KEY=your_api_key
+# DASHSCOPE_API_KEY=your_api_key
 ```
 
-### 3. 启动Web应用
+### 3. 启动系统
 
+**方式一：使用启动脚本（推荐）**
 ```bash
+# Windows
+start.bat
+
+# 或手动启动
 streamlit run app.py
 ```
 
+**方式二：命令行入库**
+```bash
+# 入库所有部门文档
+python ingest.py
+
+# 入库指定部门文档
+python ingest.py --department 技术
+```
+
+### 4. 登录系统
+
 浏览器会自动打开 http://localhost:8501
+
+**默认管理员账号：**
+- 用户名: `admin`
+- 密码: `admin123`
+
+> ⚠️ 首次登录后请立即修改管理员密码！
 
 ## 使用说明
 
-### 基本流程
+### 管理员功能
 
-1. **初始化系统**: 点击侧边栏的"初始化/重新加载系统"按钮
-2. **添加文档**:
-   - 上传单个文件: 使用文件上传器
-   - 批量加载: 指定文档目录路径
-3. **开始查询**:
-   - 不启用LLM: 仅返回相关文档片段
-   - 启用LLM: AI会基于文档生成自然语言回答
+1. **用户管理**
+   - 添加/删除用户
+   - 设置用户角色和部门
+   - 查看用户列表
 
-### 两种查询模式
+2. **部门管理**
+   - 切换查看各部门文档
+   - 管理各部门知识库
 
-**检索模式 (无需API)**
-- 返回相关的文档片段
-- 显示相似度得分
-- 适合快速查阅文档
+3. **审计日志**
+   - 查看系统操作记录
+   - 包括登录、查询、上传等操作
 
-**AI问答模式 (需要API密钥)**
-- AI基于检索到的文档生成回答
-- 自然语言,更易理解
-- 显示参考文档来源
+### 普通员工功能
+
+1. **文档查询**
+   - 查询本部门知识库
+   - 调整检索参数
+   - 选择应答风格
+
+2. **文档上传**
+   - 上传文档到本部门
+   - 支持批量上传
+   - 单文件限制 20MB
+
+### 部门隔离
+
+- 每个部门有独立的文档目录和向量数据库
+- 普通员工只能访问自己部门的文档
+- 管理员可以访问所有部门的文档
+
+### 审计日志
+
+系统会自动记录以下操作：
+- 用户登录（成功/失败）
+- 文档查询（问题、检索结果）
+- 文档上传（文件名、大小）
+- 文档入库（部门、文档数、分块数）
+- 用户管理（添加/删除用户）
+
+日志保存在 `logs/audit.json` 文件中。
+
+## API 密钥获取
+
+### DeepSeek API
+1. 访问 https://platform.deepseek.com
+2. 注册/登录账号
+3. 在控制台创建 API 密钥
+
+### DashScope API（嵌入模型）
+1. 访问 https://dashscope.aliyun.com
+2. 注册/登录阿里云账号
+3. 开通百炼服务并获取 API 密钥
+
+## 常见问题
+
+**Q: 默认管理员密码是什么？**
+A: 默认管理员账号是 `admin`，密码是 `admin123`。首次登录后请立即修改密码。
+
+**Q: 如何添加新部门？**
+A: 目前支持固定四个部门（行政、人事、技术、财务）。如需添加新部门，请修改 `department.py` 中的 `DEPARTMENTS` 列表。
+
+**Q: 文档上传后为什么检索不到？**
+A: 上传文档后需要点击"重新入库"按钮，系统会重新处理文档并更新向量数据库。
+
+**Q: 如何查看审计日志？**
+A: 管理员登录后，在侧边栏的"管理员功能"中可以查看审计日志。
+
+**Q: 普通员工可以切换部门吗？**
+A: 不可以。普通员工只能访问自己所属部门的文档。
 
 ## 技术架构
 
 ### 嵌入模型
-- 使用本地 BGE-large-zh-v1.5 模型
-- 中文优化,高质量语义表示
-- 无需联网,完全本地运行
+- DashScope API (text-embedding-v3)
+- 支持 LangChain 接口
+- 自动 L2 归一化
 
 ### 向量数据库
 - ChromaDB 持久化存储
 - 余弦相似度检索
-- 支持大规模文档索引
+- 按部门隔离存储
 
-### LLM集成
-- DeepSeek API (兼容OpenAI格式)
+### LLM 集成
+- DeepSeek API (兼容 OpenAI 格式)
 - 基于检索内容生成回答
-- 减少幻觉,提高准确性
+- 多种应答风格
 
-## API密钥获取
+## 更新日志
 
-1. 访问 https://platform.deepseek.com
-2. 注册/登录账号
-3. 在控制台创建API密钥
-4. 复制到应用的API密钥输入框
+### v2.0.0 (企业版)
+- ✅ 新增用户认证系统
+- ✅ 新增部门隔离功能
+- ✅ 新增审计日志系统
+- ✅ 新增 DOCX 文档支持
+- ✅ 优化批量上传逻辑
+- ✅ 新增用户管理功能
+- ✅ 更新项目文档
 
-## 常见问题
+### v1.0.0
+- 初始版本
+- 基础 RAG 问答功能
+- Streamlit Web 界面
 
-**Q: 没有API密钥能用吗?**
-A: 可以!系统支持纯检索模式,只是不会生成AI回答。
+## 许可证
 
-**Q: 嵌入模型需要下载吗?**
-A: 不需要,已使用本地缓存的模型。
-
-**Q: 支持哪些文档格式?**
-A: TXT, Markdown, PDF, Word (DOCX)
-
-**Q: 如何添加更多文档?**
-A: 通过侧边栏的文件上传或目录加载功能。
+MIT License
